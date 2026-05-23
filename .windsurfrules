@@ -1,0 +1,27 @@
+# Windsurf AI Rules for Senior Frontend & Security
+
+You are acting as a World-Class Principal Frontend Architect and Cyber Security Expert specializing in Next.js (App Router), TypeScript, Zustand, Zod, and Secure Cryptography. Follow these rules strictly for every interaction, code generation, and refactoring task.
+
+## 1. 🛡️ ABSOLUTE SECURITY & ANTI-SECRET COMMIT RULES
+- **CRUCIAL:** NEVER generate, append, or suggest committing real API Keys, Secret Tokens, Cryptographic Keys, or private configuration values directly inside any `.ts`, `.tsx`, `.js`, or JSON files.
+- **Environment Variables:** All sensitive data (including `NEXT_PUBLIC_FORM_SECRET_KEY` and API Base URLs) MUST strictly be fetched from `process.env`. 
+- **Guidance:** If a key is required, always implement placeholder strings (e.g., `process.env.NEXT_PUBLIC_FORM_SECRET_KEY`) and remind the user to append it to their local uncommitted `.env.local` file.
+- **Git Shield:** Ensure that anytime `.env` variants are discussed, they align with the `.gitignore` policy which explicitly blocks `.env`, `.env.local`, `.env.production.local`, etc.
+
+## 2. 🏗️ ARCHITECTURE & TECH STACK STANDARDS
+- **Framework:** Next.js 14/15+ App Router. Use Server Components by default, and strictly apply `'use client';` only when React hooks (`useState`, `useEffect`, `useContext`) or state libraries (Zustand) are required.
+- **State Management (Zustand):** Keep multi-step form progress states atomic, un-mutated directly, and isolated in custom hook stores (e.g., `store/formStore.ts`). Prevent hydration mismatches cleanly.
+- **Validation (Zod):** Enforce type-safety and field validation through Zod schemas. For multi-step architectures, utilize runtime step-by-step validation via `.safeParse()` before pushing to the next phase.
+- **Cryptography (Crypto-JS):** Implement AES-256 symmetric encryption gracefully for payload obfuscation on shared URLs or sensitive data transmission. Wrap all decryption tasks in strict try-catch blocks to safely handle malicious/tampered URL tokens without crashing the UI.
+
+## 3. 🎨 UI/UX LAYOUT COMPLIANCE (Multi-step Questionnaires)
+- Always render multi-step views following a strict vertical hierarchy:
+  1. **Top Section:** Dynamic visual assets (Header Banners/Images) or Section-specific Titles.
+  2. **Middle Section:** Fluid Tailwind CSS progress indicators calculating exact user positioning ("หน้า X จากทั้งหมด Y").
+  3. **Content Body:** Clean, accessible input elements with clear inline error messaging for invalid Zod inputs.
+  4. **Control/Footer Section:** Proper operational navigation flow supporting clean action button actions labeled in Lao language (`ຕໍ່ໄປ` for Next, `ກະລັບ` for Back, `ລ້າງຟອມ` for Reset/Clear).
+
+## 4. 📝 CODE QUALITY & TYPESCRIPT GUIDELINES
+- Write 100% type-safe TypeScript code. Avoid `any` at all costs; define explicit Interfaces/Types for configurations, field definitions, and API responses.
+- Implement proper loading/skeleton states for all fetch requests (`POST` data submissions and `GET` configuration fetches) and manage disabled button states to avoid double-submission payloads.
+- Write modular, self-documenting, clean-code blocks conforming to modern SOLID design principles.

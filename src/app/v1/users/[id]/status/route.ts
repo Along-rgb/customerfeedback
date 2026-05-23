@@ -1,0 +1,29 @@
+import { NextResponse } from 'next/server';
+import { z } from 'zod';
+import { getAuthenticatedUser } from '@/lib/v1/auth';
+import { updateUserStatus } from '@/services/v1/users.service';
+
+const updateStatusSchema = z.object({
+  isActive: z.boolean(),
+});
+
+export async function PATCH(request: Request, context: { params: Promise<{ id: string }> }) {
+  const params = await context.params;
+  const authUser = await getAuthenticatedUser(request);
+  if (!authUser) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
+  const body = await request.json();
+  const parseResult = updateStatusSchema.safeParse(body);
+  if (!parseResult.success) {
+    return NextResponse.json({ error: 'Invalid request payload', details: parseResult.error.format() }, { status: 400 });
+  }
+
+  const updated = updateUserStatus(params.id, parseResult.data.isActive);
+  if (!updated) {
+    return NextResponse.json({ error: 'User not found' }, { status: 404 });
+  }
+
+  return NextResponse.json(updated);
+}
