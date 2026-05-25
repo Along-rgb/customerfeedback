@@ -10,12 +10,18 @@ export interface ListUsersParams {
 }
 
 export interface CreateUserPayload {
+  username: string;
   name: string;
   email: string;
   password: string;
   role: UserRole;
   regionId?: string;
   provinceId?: string;
+}
+
+export interface ChangePasswordPayload {
+  userId: string;
+  password: string;
 }
 
 export const userApiService = {
@@ -32,6 +38,10 @@ export const userApiService = {
 
   create(payload: CreateUserPayload): Promise<User> {
     return apiClient.post<User>('/users', payload);
+  },
+
+  resetPassword(userId: string, newPassword: string): Promise<void> {
+    return apiClient.post<void>(`/users/${userId}/reset-password`, { newPassword });
   },
 
   updateRole(userId: string, role: UserRole): Promise<User> {

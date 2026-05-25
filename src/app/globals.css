@@ -426,3 +426,77 @@ input::-ms-reveal {
 input::-ms-clear {
     display: none !important;
 }
+
+/* ─── Responsive Web Design ─── */
+
+/* Tablet */
+@media (max-width: 1024px) {
+  .app-main {
+    padding: 1rem !important;
+    max-width: 100% !important;
+  }
+
+  .card-surface {
+    padding: 1rem;
+  }
+
+  .p-dialog {
+    width: 90vw !important;
+    max-width: 400px !important;
+  }
+}
+
+/* Mobile */
+@media (max-width: 768px) {
+  .app-main {
+    padding: 0.75rem !important;
+  }
+
+  .card-surface {
+    padding: 0.75rem;
+    border-radius: 8px;
+  }
+
+  h1 {
+    font-size: 1.25rem !important;
+  }
+
+  h3 {
+    font-size: 1rem !important;
+  }
+
+  .p-tabview .p-tabview-nav {
+    flex-wrap: wrap;
+  }
+
+  .p-tabview .p-tabview-nav li .p-tabview-nav-link {
+    padding: 0.6rem 0.75rem !important;
+    font-size: 0.8rem !important;
+  }
+
+  .p-dialog {
+    width: 95vw !important;
+    max-width: none !important;
+  }
+
+  .p-button.p-button-sm {
+    font-size: 0.75rem !important;
+    padding: 0.4rem 0.6rem !important;
+  }
+
+  .overflow-x-auto {
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
+/* Small mobile */
+@media (max-width: 480px) {
+  .app-main {
+    padding: 0.5rem !important;
+  }
+
+  .p-tabview .p-tabview-nav li .p-tabview-nav-link {
+    padding: 0.5rem 0.5rem !important;
+    font-size: 0.75rem !important;
+  }
+}
