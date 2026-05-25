@@ -4,6 +4,7 @@ import { createCustomerType, listCustomerTypes } from '@/services/v1/customer-ty
 
 const createCustomerTypeSchema = z.object({
   name: z.string().min(1),
+  code: z.string().min(1),
   description: z.string().optional(),
   isActive: z.boolean().optional().default(true),
 });

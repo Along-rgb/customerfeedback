@@ -67,7 +67,8 @@ const sampleVillage: Village = {
 
 const sampleCustomerType: CustomerType = {
   id: id(),
-  name: 'RESIDENTIAL',
+  name: 'ຄົວເຮືອນ',
+  code: 'RESIDENTIAL',
   description: 'Residential electricity customer',
   isActive: true,
   createdAt: now(),

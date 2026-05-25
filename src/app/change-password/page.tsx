@@ -8,9 +8,12 @@ import { IconField } from 'primereact/iconfield';
 import { InputIcon } from 'primereact/inputicon';
 import { Button } from 'primereact/button';
 import { lo } from '@/lib/i18n/lo';
+import { authApiService } from '@/lib/api/auth.service';
+import { useToast } from '@/lib/toast/toast-context';
 
 export default function ChangePasswordPage() {
   const router = useRouter();
+  const toast = useToast();
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -18,14 +21,33 @@ export default function ChangePasswordPage() {
   const [showNew, setShowNew] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setError('');
+
+    if (newPassword !== confirmPassword) {
+      setError('ລະຫັດຜ່ານໃໝ່ບໍ່ກົງກັນ');
+      return;
+    }
+
+    if (newPassword.length < 6) {
+      setError('ລະຫັດຜ່ານໃໝ່ຕ້ອງມີຢ່າງໜ້ອຍ 6 ຕົວອັກສອນ');
+      return;
+    }
+
     setLoading(true);
-    setTimeout(() => {
-      setLoading(false);
+    try {
+      await authApiService.changePassword({ currentPassword, newPassword });
+      toast?.show({ severity: 'success', summary: 'ປ່ຽນລະຫັດຜ່ານສຳເລັດ', life: 2000 });
       router.push('/');
-    }, 800);
+    } catch (err: unknown) {
+      const msg = (err as { message?: string })?.message ?? 'ປ່ຽນລະຫັດຜ່ານບໍ່ສຳເລັດ';
+      setError(msg);
+    } finally {
+      setLoading(false);
+    }
   };
 
   const renderPasswordField = (
@@ -66,6 +88,7 @@ export default function ChangePasswordPage() {
             {renderPasswordField('currentPassword', 'ລະຫັດຜ່ານປັດຈຸບັນ', currentPassword, setCurrentPassword, showCurrent, setShowCurrent)}
             {renderPasswordField('newPassword', 'ລະຫັດຜ່ານໃໝ່', newPassword, setNewPassword, showNew, setShowNew)}
             {renderPasswordField('confirmPassword', 'ຢືນຢັນລະຫັດຜ່ານໃໝ່', confirmPassword, setConfirmPassword, showConfirm, setShowConfirm)}
+            {error && <small className="p-error">{error}</small>}
             <Button type="submit" label="ບັນທຶກ" icon="pi pi-save" loading={loading} className="w-full mt-2" />
           </form>
         </div>

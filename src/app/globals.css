@@ -284,11 +284,12 @@ a:hover { text-decoration: underline; }
   padding: 0.75rem 1rem;
   font-size: 0.75rem;
   font-weight: 600;
-  line-height: 1rem;
+  line-height: 1.25rem;
   letter-spacing: 0.05em;
   text-transform: uppercase;
   color: #42474f;
   text-align: left;
+  vertical-align: middle;
 }
 
 .ds-table td {
@@ -297,6 +298,7 @@ a:hover { text-decoration: underline; }
   font-size: 0.875rem;
   line-height: 1.25rem;
   color: #191c1e;
+  vertical-align: middle;
 }
 
 .ds-table tbody tr:last-child td {
@@ -414,4 +416,13 @@ a:hover { text-decoration: underline; }
   padding: 2rem 1rem;
   color: #727780;
   font-size: 0.875rem;
+}
+
+/* Hide Edge/IE password reveal eye and clear buttons */
+input::-ms-reveal {
+    display: none !important;
+}
+
+input::-ms-clear {
+    display: none !important;
 }

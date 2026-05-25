@@ -1,10 +1,9 @@
 import { getUserByToken } from '@/services/v1/auth.service';
 
 export function getBearerToken(request: Request): string | null {
-  const authorization = request.headers.get('Authorization') ?? request.headers.get('authorization');
-  if (!authorization) return null;
-  const matches = authorization.match(/^Bearer\s+(.+)$/i);
-  return matches ? matches[1] : null;
+  const authHeader = request.headers.get('authorization');
+  if (!authHeader?.startsWith('Bearer ')) return null;
+  return authHeader.slice(7);
 }
 
 export async function getAuthenticatedUser(request: Request) {

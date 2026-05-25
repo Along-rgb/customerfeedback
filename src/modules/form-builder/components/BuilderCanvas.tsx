@@ -10,7 +10,7 @@ import { BuilderSidebar } from './BuilderSidebar';
 import { FieldTypePicker } from './FieldTypePicker';
 import { useToast } from '@/lib/toast/toast-context';
 import { lo } from '@/lib/i18n/lo';
-import { getAuthUser } from '@/lib/auth';
+import { surveyApiService } from '@/lib/api/survey.service';
 import type { FormDefinition, QuestionType } from '@/types/form';
 
 type V1SurveyQuestionType = 'TEXT' | 'RATING' | 'SINGLE_CHOICE' | 'MULTIPLE_CHOICE';
@@ -166,73 +166,30 @@ export function BuilderCanvas({ initial }: Props) {
     }
   }, [initial, reset]);
 
-  const save = async (notify = true) => {
-    const user = getAuthUser();
-    const payload: FormDefinition = {
-      meta: {
-        ...meta,
-        ownerId: meta.ownerId ?? user?.id,
-        regionId: meta.regionId ?? user?.regionId ?? null,
-        provinceId: meta.provinceId ?? user?.provinceId ?? null,
-      },
-      questions: order.map((id) => byId[id]),
-      sections,
-    };
-    const res = await fetch('/api/forms', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-    });
-
-    if (res.ok) {
-      if (notify) {
-        toast?.show({ severity: 'success', summary: 'ບັນທຶກສຳເລັດ', life: 2000 });
-        router.refresh();
-      }
-      return true;
-    }
-
-    const error = await res.text();
-    toast?.show({ severity: 'error', summary: 'ບັນທຶກບໍ່ສຳເລັດ', detail: error, life: 4000 });
-    return false;
-  };
-
   const publish = async () => {
-    const saved = await save(false);
-    if (!saved) return;
-
     const payload: V1SurveyPayload = buildSurveyPayload({ meta, questions: order.map((id) => byId[id]), sections });
-    const surveyRes = await fetch('/v1/surveys', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-    });
 
-    if (!surveyRes.ok) {
-      const errorBody = await surveyRes.json().catch(() => null);
+    try {
+      const created = await surveyApiService.create(payload);
+      toast?.show({ severity: 'success', summary: 'ເຜີຍແຜ່ສຳເລັດ', life: 2000 });
+      router.push(`/f/${created.id}`);
+    } catch (err: unknown) {
+      const msg = (err as { message?: string })?.message ?? 'Invalid survey payload';
       toast?.show({
         severity: 'error',
         summary: 'ການສ້າງ survey ລົ້ມເຫຼວ',
-        detail: errorBody?.error || 'Invalid survey payload',
+        detail: msg,
         life: 5000,
       });
-      return;
     }
+  };
 
-    const publishRes = await fetch(`/api/forms/${meta.id}/publish`, { method: 'POST' });
-    if (!publishRes.ok) {
-      const errorBody = await publishRes.json().catch(() => null);
-      toast?.show({
-        severity: 'warn',
-        summary: 'ສ້າງ survey ສໍາເລັດ ແຕ່ເຜີຍແຜ່ພາຍໃນລອດບໍ່ສຳເລັດ',
-        detail: errorBody?.error || 'Local publish failed',
-        life: 5000,
-      });
-      return;
+  const save = async (notify = true) => {
+    await publish();
+    if (notify) {
+      toast?.show({ severity: 'success', summary: 'ບັນທຶກສຳເລັດ', life: 2000 });
     }
-
-    toast?.show({ severity: 'success', summary: 'ເຜີຍແຜ່ສຳເລັດ', life: 2000 });
-    router.push(`/f/${meta.id}`);
+    return true;
   };
 
   const handleAddQuestion = () => {

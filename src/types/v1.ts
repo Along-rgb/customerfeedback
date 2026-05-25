@@ -64,6 +64,7 @@ export interface SurveyResponse {
 export interface CustomerType {
   id: string;
   name: string;
+  code: string;
   description?: string;
   isActive: boolean;
   createdAt: string;

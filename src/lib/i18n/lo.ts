@@ -47,7 +47,7 @@ export const lo = {
     forgotPassword: 'ລືມລະຫັດຜ່ານ?',
     noAccount: 'ຍັງບໍ່ມີບັນຊີ?',
     register: 'ລົງທະບຽນ',
-    invalidCredentials: 'ລະຫັດຜ່ານບໍ່ត្រឹមត្រូវ, ກະລຸນາລອງໃໝ່ອີກຄັ້ງ',
+    invalidCredentials: 'ລະຫັດຜ່ານບໍ່ຖືກຕ້ອງ, ກະລຸນາລອງໃໝ່ອີກຄັ້ງ',
   },
   section: {
     label: 'ພາກສ່ວນ',

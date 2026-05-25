@@ -1,268 +1,111 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Topbar } from '@/components/layout/Topbar';
 import { AnalyticsSidebar } from '@/components/layout/AnalyticsSidebar';
 import { Button } from 'primereact/button';
-import { Checkbox } from 'primereact/checkbox';
 import { Dropdown } from 'primereact/dropdown';
 import { InputText } from 'primereact/inputtext';
-import { Skeleton } from 'primereact/skeleton';
-import type { ToastMessage } from 'primereact/toast';
+import { Dialog } from 'primereact/dialog';
 import { useToast } from '@/lib/toast/toast-context';
-import type { CustomerType, Survey } from '@/types/v1';
-
-const defaultCustomerTypes: CustomerType[] = [
-  {
-    id: 'ct-1',
-    name: 'RESIDENTIAL',
-    description: 'ລູກຄ້າຜູ້ອາໄສ',
-    isActive: true,
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-  },
-  {
-    id: 'ct-2',
-    name: 'COMMERCIAL',
-    description: 'ລູກຄ້າທຸລະກິດ',
-    isActive: true,
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-  },
-  {
-    id: 'ct-3',
-    name: 'INDUSTRIAL',
-    description: 'ລູກຄ້າອຸດສາຫະກຳ',
-    isActive: false,
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-  },
-];
-
-const defaultSurveys: Survey[] = [
-  {
-    id: 'sv-1',
-    title: 'ສຳຫຼວດຄວາມພໍໃຈລູກຄ້າ',
-    description: 'ການສຳຫຼວດຄວາມພໍໃຈກັບບໍລິການໄຟຟ້າ',
-    isActive: true,
-    sections: [],
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-  },
-];
-
-const availableRegions = [
-  { label: 'ທັງໝົດ', value: '' },
-  { label: 'ພາກກາງ', value: 'central' },
-  { label: 'ຕາເວັນອອກ', value: 'east' },
-  { label: 'ຕາເວັນໃຕ້', value: 'south' },
-];
-
-function StatsCard({
-  label,
-  value,
-  subtext,
-  icon,
-  isLoading,
-}: {
-  label: string;
-  value: string | number;
-  subtext: string;
-  icon: string;
-  isLoading: boolean;
-}) {
-  if (isLoading) {
-    return (
-      <div className="ds-card ds-stats-card">
-        <div>
-          <Skeleton width="6rem" height="0.75rem" className="mb-2" />
-          <Skeleton width="4rem" height="2.25rem" />
-        </div>
-        <Skeleton width="8rem" height="0.875rem" />
-      </div>
-    );
-  }
-
-  return (
-    <div className="ds-card ds-stats-card">
-      <div className="flex align-items-center justify-content-between">
-        <div>
-          <div className="ds-stats-label">{label}</div>
-          <div className="ds-stats-number">{value}</div>
-        </div>
-        <div className="ds-icon-circle">
-          <i className={icon} />
-        </div>
-      </div>
-      <div style={{ color: '#727780', fontSize: '0.875rem', lineHeight: '1.25rem' }}>{subtext}</div>
-    </div>
-  );
-}
+import { customerTypeApiService } from '@/lib/api/customer-type.service';
+import { surveyApiService } from '@/lib/api/survey.service';
+import { geographyApiService } from '@/lib/api/geography.service';
+import type { CustomerType, Survey, Region } from '@/types/v1';
 
 export default function AnalyticsSettingsPage() {
   const toast = useToast();
 
   const [isLoading, setIsLoading] = useState(true);
-  const [isSaving, setIsSaving] = useState(false);
-  const [customerTypes, setCustomerTypes] = useState<CustomerType[]>(defaultCustomerTypes);
-  const [surveys, setSurveys] = useState<Survey[]>(defaultSurveys);
-  const [selectedSurvey, setSelectedSurvey] = useState<string>('sv-1');
-  const [selectedCustomerType, setSelectedCustomerType] = useState<string>('RESIDENTIAL');
+  const [customerTypes, setCustomerTypes] = useState<CustomerType[]>([]);
+  const [surveys, setSurveys] = useState<Survey[]>([]);
+  const [regions, setRegions] = useState<Region[]>([]);
+  const [selectedSurvey, setSelectedSurvey] = useState<string>('');
   const [selectedRegion, setSelectedRegion] = useState<string>('');
-  const [includeInactiveTypes, setIncludeInactiveTypes] = useState(false);
-  const [autoRefresh, setAutoRefresh] = useState(false);
-  const [newTypeName, setNewTypeName] = useState('');
-  const [newTypeDescription, setNewTypeDescription] = useState('');
-  const [newTypeActive, setNewTypeActive] = useState(true);
 
-  function showToast(message: ToastMessage) {
-    setTimeout(() => toastRef.current?.show(message), 0);
-  }
+  const [showAddDialog, setShowAddDialog] = useState(false);
+  const [newTypeName, setNewTypeName] = useState('');
+  const [newTypeCode, setNewTypeCode] = useState('');
+  const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
 
   useEffect(() => {
     async function loadData() {
       setIsLoading(true);
       try {
-        const [typesResponse, surveysResponse] = await Promise.all([
-          fetch('/v1/customer-types'),
-          fetch('/v1/surveys/active'),
+        const [types, activeSurveys, regionList] = await Promise.all([
+          customerTypeApiService.list(),
+          surveyApiService.getActive(),
+          geographyApiService.listRegions(),
         ]);
-
-        if (typesResponse.ok) {
-          const result = await typesResponse.json();
-          setCustomerTypes(Array.isArray(result) ? result : defaultCustomerTypes);
-        } else {
-          showToast({
-            severity: 'warn',
-            summary: 'ແຈ້ງເຕືອນ',
-            detail: 'ບໍ່ສາມາດດຶງຂໍ້ມູນປະເພດຜູ້ໃຊ້ໄດ້',
-            life: 3000,
-          });
-        }
-
-        if (surveysResponse.ok) {
-          const result = await surveysResponse.json();
-          const surveyList = Array.isArray(result) ? result : defaultSurveys;
-          setSurveys(surveyList);
-          if (surveyList.length > 0) {
-            setSelectedSurvey(surveyList[0].id);
-          }
-        } else {
-          showToast({
-            severity: 'warn',
-            summary: 'ແຈ້ງເຕືອນ',
-            detail: 'ບໍ່ສາມາດດຶງຂໍ້ມູນ survey ໄດ້',
-            life: 3000,
-          });
-        }
+        // eslint-disable-next-line no-console
+        console.log('[AnalyticsSettings] getActive result:', activeSurveys, 'isArray:', Array.isArray(activeSurveys));
+        setCustomerTypes(types);
+        setSurveys(Array.isArray(activeSurveys) ? activeSurveys : []);
+        setRegions(regionList);
       } catch {
-        setCustomerTypes(defaultCustomerTypes);
-        setSurveys(defaultSurveys);
-        showToast({
-          severity: 'error',
-          summary: 'ຜິດພາດ',
-          detail: 'ບໍ່ສາມາດໂຫຼດຂໍ້ມູນໄດ້',
-          life: 3000,
-        });
+        toast?.show({ severity: 'error', summary: 'ບໍ່ສາມາດໂຫຼດຂໍ້ມູນໄດ້', life: 3000 });
       } finally {
         setIsLoading(false);
       }
     }
-
     loadData();
-  }, []);
+  }, [toast]);
 
-  const { activeTypes, toastRef } = useMemo(
-    () => ({
-      activeTypes: customerTypes.filter((type) => type.isActive),
-      toastRef: { current: toast },
-    }),
-    [customerTypes, toast],
-  );
-  toastRef.current = toast;
-
-  const handleAddCustomerType = useCallback(() => {
-    if (!newTypeName.trim()) {
-      showToast({
-        severity: 'warn',
-        summary: 'ແຈ້ງເຕືອນ',
-        detail: 'ກະລຸນາໃສ່ຊື່ປະເພດຜູ້ໃຊ້',
-        life: 3000,
-      });
+  const handleAddCustomerType = async () => {
+    if (!newTypeName.trim() || !newTypeCode.trim()) {
+      toast?.show({ severity: 'warn', summary: 'ກະລຸນາກ່ອກຊື່ ແລະ ລະຫັດ', life: 2000 });
       return;
     }
-
-    const nextType: CustomerType = {
-      id: `ct-${Date.now()}`,
-      name: newTypeName.trim().toUpperCase(),
-      description: newTypeDescription.trim(),
-      isActive: newTypeActive,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    };
-
-    setCustomerTypes((current) => [nextType, ...current]);
-    setNewTypeName('');
-    setNewTypeDescription('');
-    setNewTypeActive(true);
-
-    showToast({
-      severity: 'success',
-      summary: 'ສຳເລັດ',
-      detail: 'ເພີ່ມປະເພດຜູ້ໃຊ້ສຳເລັດ',
-      life: 3000,
-    });
-  }, [newTypeName, newTypeDescription, newTypeActive]);
-
-  const handleToggleType = useCallback(
-    (id: string) => {
-      const target = customerTypes.find((t) => t.id === id);
-      if (target) {
-        const nextActive = !target.isActive;
-        showToast({
-          severity: 'success',
-          summary: 'ສຳເລັດ',
-          detail: `ປະເພດ ${target.name} ${nextActive ? 'ເປີດໃຊ້ງານ' : 'ປິດໃຊ້ງານ'}ແລ້ວ`,
-          life: 3000,
-        });
-      }
-      setCustomerTypes((current) =>
-        current.map((type) =>
-          type.id === id
-            ? { ...type, isActive: !type.isActive, updatedAt: new Date().toISOString() }
-            : type,
-        ),
-      );
-    },
-    [customerTypes],
-  );
-
-  const handleSaveSettings = useCallback(() => {
-    setIsSaving(true);
-    setTimeout(() => {
-      setIsSaving(false);
-      showToast({
-        severity: 'success',
-        summary: 'ສຳເລັດ',
-        detail: 'ບັນທຶກການຕັ້ງຄ່າສຳເລັດ',
-        life: 3000,
+    try {
+      const created = await customerTypeApiService.create({
+        name: newTypeName.trim(),
+        code: newTypeCode.trim().toUpperCase(),
+        isActive: true,
       });
-    }, 800);
-  }, []);
+      setCustomerTypes((prev) => [...prev, created]);
+      setNewTypeName('');
+      setNewTypeCode('');
+      setShowAddDialog(false);
+      toast?.show({ severity: 'success', summary: 'ເພີ່ມປະເພດລູກຄ້າສຳເລັດ', life: 2000 });
+    } catch {
+      toast?.show({ severity: 'error', summary: 'ເພີ່ມບໍ່ສຳເລັດ', life: 3000 });
+    }
+  };
 
-  const handleResetDefaults = useCallback(() => {
-    setSelectedSurvey(surveys[0]?.id ?? '');
-    setSelectedCustomerType('RESIDENTIAL');
-    setSelectedRegion('');
-    setIncludeInactiveTypes(false);
-    setAutoRefresh(false);
-    showToast({
-      severity: 'info',
-      summary: 'ຣີເຊັດ',
-      detail: 'ຄືນຄ່າເລີ່ມຕົ້ນແລ້ວ',
-      life: 3000,
-    });
-  }, [surveys]);
+  const handleToggleActive = async (ct: CustomerType) => {
+    try {
+      const updated = await customerTypeApiService.update(ct.id, { isActive: !ct.isActive });
+      setCustomerTypes((prev) => prev.map((item) => (item.id === ct.id ? updated : item)));
+    } catch {
+      toast?.show({ severity: 'error', summary: 'ອັບເດດບໍ່ສຳເລັດ', life: 3000 });
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!deleteTargetId) return;
+    try {
+      await customerTypeApiService.delete(deleteTargetId);
+      setCustomerTypes((prev) => prev.filter((item) => item.id !== deleteTargetId));
+      setDeleteTargetId(null);
+      toast?.show({ severity: 'success', summary: 'ລຶບສຳເລັດ', life: 2000 });
+    } catch {
+      toast?.show({ severity: 'error', summary: 'ລຶບບໍ່ສຳເລັດ', life: 3000 });
+    }
+  };
+
+  if (isLoading) {
+    return (
+      <div className="app-shell">
+        <Topbar />
+        <div className="flex" style={{ flex: 1 }}>
+          <AnalyticsSidebar />
+          <main className="app-main flex-1 flex justify-content-center py-5">
+            <i className="pi pi-spin pi-spinner" style={{ fontSize: '2rem' }} />
+          </main>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="app-shell">
@@ -270,262 +113,115 @@ export default function AnalyticsSettingsPage() {
       <div className="flex" style={{ flex: 1 }}>
         <AnalyticsSidebar />
         <main className="app-main" style={{ flex: 1 }}>
-          <div className="ds-section-gap">
-            <section>
-              <h1 className="ds-page-title">ການຕັ້ງຄ່າ Analytics</h1>
-              <p className="ds-page-subtitle">
-                ປັບຕັ້ງຂໍ້ມູນປະເພດຜູ້ໃຊ້ ແລະ ຕົວກອງເລີ່ມຕົ້ນສໍາລັບການວິເຄາະ.
-              </p>
-            </section>
+          <h1>ການຕັ້ງຄ່າ</h1>
 
-            <div className="grid grid-nogutter" style={{ gap: '1.5rem' }}>
-              <div className="col-12 md:col-4">
-                <StatsCard
-                  label="Customer Types"
-                  value={customerTypes.length}
-                  subtext={`${activeTypes.length} ປະເພດໃຊ້ງານໃຊ້ໄດ້`}
-                  icon="pi pi-users"
-                  isLoading={isLoading}
+          <section className="card-surface mb-4">
+            <h3 style={{ marginTop: 0 }}>ຕົວກອງເລີ່ມຕົ້ນ</h3>
+            <div className="flex gap-3 flex-wrap">
+              <div className="flex flex-column gap-1">
+                <label style={{ fontWeight: 600 }}>ແບບສຳຫຼວດ</label>
+                <Dropdown
+                  value={selectedSurvey}
+                  onChange={(e) => setSelectedSurvey(e.value)}
+                  options={(surveys ?? []).map((s) => ({ label: s.title, value: s.id }))}
+                  placeholder="ເລືອກ"
+                  className="w-15rem"
                 />
               </div>
-
-              <div className="col-12 md:col-4">
-                <StatsCard
-                  label="Active Surveys"
-                  value={surveys.filter((s) => s.isActive).length}
-                  subtext="ສຳຫຼວດທີ່ເປີດຮັບຄຳຕອບ"
-                  icon="pi pi-check-circle"
-                  isLoading={isLoading}
-                />
-              </div>
-
-              <div className="col-12 md:col-4">
-                <StatsCard
-                  label="Default Filter"
-                  value={selectedRegion ? availableRegions.find((r) => r.value === selectedRegion)?.label ?? 'All' : 'ທັງໝົດ'}
-                  subtext="ການຕັ້ງຄ່າການກອງຂໍ້ມູນເລີ່ມຕົ້ນ"
-                  icon="pi pi-filter"
-                  isLoading={isLoading}
+              <div className="flex flex-column gap-1">
+                <label style={{ fontWeight: 600 }}>ພາກ</label>
+                <Dropdown
+                  value={selectedRegion}
+                  onChange={(e) => setSelectedRegion(e.value)}
+                  options={[{ label: 'ທັງໝົດ', value: '' }, ...regions.map((r) => ({ label: r.name, value: r.id }))]}
+                  placeholder="ເລືອກ"
+                  className="w-15rem"
                 />
               </div>
             </div>
+          </section>
 
-            <div className="grid grid-nogutter" style={{ gap: '1.5rem' }}>
-              <div className="col-12 lg:col-6">
-                <div className="ds-card">
-                  <div className="ds-card-header">
-                    <div>
-                      <h2 className="ds-card-title">ຈັດການປະເພດຜູ້ໃຊ້</h2>
-                      <p className="ds-card-subtitle">
-                        ຈັດການປະເພດຜູ້ໃຊ້ ເພື່ອໃຊ້ໃນການສົ່ງຄຳຕອບ.
-                      </p>
-                    </div>
+          <section className="card-surface mb-4">
+            <div className="flex justify-content-between align-items-center mb-3">
+              <h3 style={{ margin: 0 }}>ປະເພດລູກຄ້າ</h3>
+              <Button label="ເພີ່ມ" icon="pi pi-plus" size="small" onClick={() => setShowAddDialog(true)} />
+            </div>
+
+            <div className="flex flex-column gap-2">
+              {customerTypes.map((ct) => (
+                <div
+                  key={ct.id}
+                  className="flex align-items-center justify-content-between px-3 py-2"
+                  style={{ background: '#f9fafb', borderRadius: 8 }}
+                >
+                  <div>
+                    <strong>{ct.name}</strong>
+                    <span style={{ color: 'var(--color-muted)', marginLeft: 8, fontSize: '0.85rem' }}>
+                      ({ct.code})
+                    </span>
+                  </div>
+                  <div className="flex gap-2">
                     <Button
-                      label="ເພີ່ມໃໝ່"
-                      icon="pi pi-plus"
-                      className="p-button-sm ds-btn-primary"
-                      onClick={handleAddCustomerType}
-                      disabled={isLoading}
+                      icon={ct.isActive ? 'pi pi-check-circle' : 'pi pi-times-circle'}
+                      rounded
+                      text
+                      severity={ct.isActive ? 'success' : 'secondary'}
+                      onClick={() => handleToggleActive(ct)}
+                      tooltip={ct.isActive ? 'ປິດ' : 'ເປີດ'}
+                    />
+                    <Button
+                      icon="pi pi-trash"
+                      rounded
+                      text
+                      severity="danger"
+                      onClick={() => setDeleteTargetId(ct.id)}
                     />
                   </div>
-
-                  <div className="flex flex-column gap-3 mb-4">
-                    <div className="grid grid-nogutter" style={{ gap: '0.75rem' }}>
-                      <div className="col-12 md:col-6">
-                        <div className="flex flex-column gap-1">
-                          <label htmlFor="new-type-name" className="ds-input-label">
-                            ຊື່
-                          </label>
-                          <InputText
-                            id="new-type-name"
-                            value={newTypeName}
-                            onChange={(e) => setNewTypeName(e.target.value)}
-                            placeholder="RESIDENTIAL"
-                            className="w-full"
-                            disabled={isLoading}
-                          />
-                        </div>
-                      </div>
-                      <div className="col-12 md:col-6">
-                        <div className="flex flex-column gap-1">
-                          <label htmlFor="new-type-description" className="ds-input-label">
-                            ຄຳອະທິບາຍ
-                          </label>
-                          <InputText
-                            id="new-type-description"
-                            value={newTypeDescription}
-                            onChange={(e) => setNewTypeDescription(e.target.value)}
-                            placeholder="ລູກຄ້າອາໄສຢູ່"
-                            className="w-full"
-                            disabled={isLoading}
-                          />
-                        </div>
-                      </div>
-                    </div>
-                    <div className="flex align-items-center gap-2">
-                      <Checkbox
-                        inputId="active-checkbox"
-                        checked={newTypeActive}
-                        onChange={(e) => setNewTypeActive(e.checked ?? false)}
-                        disabled={isLoading}
-                      />
-                      <label htmlFor="active-checkbox">ເປີດໃຊ້ງານ</label>
-                    </div>
-                  </div>
-
-                  <div style={{ overflowX: 'auto' }}>
-                    {isLoading ? (
-                      <div className="flex flex-column gap-2">
-                        <Skeleton width="100%" height="2.5rem" />
-                        <Skeleton width="100%" height="2.5rem" />
-                        <Skeleton width="100%" height="2.5rem" />
-                      </div>
-                    ) : customerTypes.length === 0 ? (
-                      <div className="ds-empty-state">ບໍ່ມີຂໍ້ມູນປະເພດຜູ້ໃຊ້</div>
-                    ) : (
-                      <table className="ds-table">
-                        <thead>
-                          <tr>
-                            <th>ຊື່</th>
-                            <th>ຄຳອະທິບາຍ</th>
-                            <th>ສະຖານະ</th>
-                            <th>ຈັດການ</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {customerTypes.map((type) => (
-                            <tr key={type.id}>
-                              <td style={{ fontWeight: 500 }}>{type.name}</td>
-                              <td style={{ color: '#727780' }}>{type.description || '-'}</td>
-                              <td>
-                                <span
-                                  className={`ds-status-chip ${type.isActive ? 'ds-status-chip--active' : 'ds-status-chip--inactive'}`}
-                                >
-                                  {type.isActive ? 'ເປີດໃຊ້ງານ' : 'ປິດໃຊ້ງານ'}
-                                </span>
-                              </td>
-                              <td>
-                                <Button
-                                  label={type.isActive ? 'ປິດໃຊ້ງານ' : 'ເປີດໃຊ້ງານ'}
-                                  className="p-button-text p-button-sm"
-                                  onClick={() => handleToggleType(type.id)}
-                                  disabled={isLoading}
-                                />
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    )}
-                  </div>
                 </div>
-              </div>
-
-              <div className="col-12 lg:col-6">
-                <div className="ds-card">
-                  <div className="ds-card-header">
-                    <div>
-                      <h2 className="ds-card-title">ຄ່າເລີ່ມຕົ້ນ Analytics</h2>
-                      <p className="ds-card-subtitle">
-                        ຕັ້ງຄ່າເລີ່ມຕົ້ນສໍາລັບໜ້າ analytics ແລະ ຕົວກອງ.
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex flex-column gap-4">
-                    <div className="flex flex-column gap-2">
-                      <label htmlFor="default-survey" className="ds-input-label">
-                        Survey ເລີ່ມຕົ້ນ
-                      </label>
-                      <Dropdown
-                        id="default-survey"
-                        value={selectedSurvey}
-                        options={surveys.map((survey) => ({ label: survey.title, value: survey.id }))}
-                        onChange={(e) => setSelectedSurvey(e.value as string)}
-                        placeholder="ກະລຸນາເລືອກ survey"
-                        className="w-full"
-                        disabled={isLoading}
-                      />
-                    </div>
-
-                    <div className="flex flex-column gap-2">
-                      <label htmlFor="default-customer-type" className="ds-input-label">
-                        ປະເພດຜູ້ໃຊ້ເລີ່ມຕົ້ນ
-                      </label>
-                      <Dropdown
-                        id="default-customer-type"
-                        value={selectedCustomerType}
-                        options={customerTypes.map((type) => ({ label: type.name, value: type.name }))}
-                        onChange={(e) => setSelectedCustomerType(e.value as string)}
-                        placeholder="ກະລຸນາເລືອກປະເພດຜູ້ໃຊ້"
-                        className="w-full"
-                        disabled={isLoading}
-                      />
-                    </div>
-
-                    <div className="flex flex-column gap-2">
-                      <label htmlFor="default-region" className="ds-input-label">
-                        ເຂດເລີ່ມຕົ້ນ
-                      </label>
-                      <Dropdown
-                        id="default-region"
-                        value={selectedRegion}
-                        options={availableRegions}
-                        onChange={(e) => setSelectedRegion(e.value as string)}
-                        placeholder="ກະລຸນາເລືອກເຂດ"
-                        className="w-full"
-                        disabled={isLoading}
-                      />
-                    </div>
-
-                    <div className="flex flex-column gap-3">
-                      <div className="flex align-items-center gap-2">
-                        <Checkbox
-                          inputId="include-inactive-types"
-                          checked={includeInactiveTypes}
-                          onChange={(e) => setIncludeInactiveTypes(e.checked ?? false)}
-                          disabled={isLoading}
-                        />
-                        <label htmlFor="include-inactive-types">
-                          ລວມປະເພດຜູ້ໃຊ້ທີ່ປິດໃຊ້ງານໃນ analytics
-                        </label>
-                      </div>
-                      <div className="flex align-items-center gap-2">
-                        <Checkbox
-                          inputId="auto-refresh"
-                          checked={autoRefresh}
-                          onChange={(e) => setAutoRefresh(e.checked ?? false)}
-                          disabled={isLoading}
-                        />
-                        <label htmlFor="auto-refresh">ເປີດໃຊ້ການອັບເດດຂໍ້ມູນອັດຕະໂນມັດ</label>
-                      </div>
-                    </div>
-
-                    <div className="flex flex-wrap gap-2 mt-2">
-                      <Button
-                        label="ບັນທຶກການຕັ້ງຄ່າ"
-                        icon="pi pi-save"
-                        className="ds-btn-primary"
-                        onClick={handleSaveSettings}
-                        loading={isSaving}
-                        disabled={isLoading || isSaving}
-                      />
-                      <Button
-                        label="ຣີເຊັດຄ່າເລີ່ມຕົ້ນ"
-                        severity="secondary"
-                        className="p-button-outlined ds-btn-secondary"
-                        onClick={handleResetDefaults}
-                        disabled={isLoading || isSaving}
-                      />
-                    </div>
-                  </div>
-                </div>
-              </div>
+              ))}
+              {customerTypes.length === 0 && (
+                <p style={{ color: 'var(--color-muted)' }}>ບໍ່ມີຂໍ້ມູນ</p>
+              )}
             </div>
-          </div>
+          </section>
         </main>
       </div>
+
+      <Dialog
+        header="ເພີ່ມປະເພດລູກຄ້າ"
+        visible={showAddDialog}
+        onHide={() => setShowAddDialog(false)}
+        style={{ width: 360 }}
+        modal
+      >
+        <div className="flex flex-column gap-3">
+          <div className="flex flex-column gap-1">
+            <label style={{ fontWeight: 600 }}>ຊື່</label>
+            <InputText value={newTypeName} onChange={(e) => setNewTypeName(e.target.value)} className="w-full" />
+          </div>
+          <div className="flex flex-column gap-1">
+            <label style={{ fontWeight: 600 }}>ລະຫັດ (code)</label>
+            <InputText value={newTypeCode} onChange={(e) => setNewTypeCode(e.target.value)} className="w-full" />
+          </div>
+          <Button label="ບັນທຶກ" icon="pi pi-save" onClick={handleAddCustomerType} className="w-full" />
+        </div>
+      </Dialog>
+
+      <Dialog
+        header="ຢືນຢັນການລຶບ"
+        visible={!!deleteTargetId}
+        onHide={() => setDeleteTargetId(null)}
+        style={{ width: 340 }}
+        modal
+        footer={
+          <div className="flex gap-2 justify-content-end">
+            <Button label="ຍົກເລີກ" outlined onClick={() => setDeleteTargetId(null)} />
+            <Button label="ລຶບ" severity="danger" onClick={handleDelete} />
+          </div>
+        }
+      >
+        <p>ທ່ານແນ່ໃຈບໍ່ວ່າຕ້ອງການລຶບປະເພດລູກຄ້ານີ້?</p>
+      </Dialog>
     </div>
   );
 }
-

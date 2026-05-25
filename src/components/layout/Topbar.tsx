@@ -2,23 +2,19 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
 import { useRouter, usePathname } from 'next/navigation';
 import { Button } from 'primereact/button';
 import { Menu } from 'primereact/menu';
 import { lo } from '@/lib/i18n/lo';
 import { clearAuthStorage, getAuthUser } from '@/lib/auth';
+import { MAIN_NAV_ITEMS, getVisibleNavItems } from '@/lib/rbac/config';
 
 export function Topbar() {
   const router = useRouter();
   const pathname = usePathname();
   const menuRef = useRef<Menu>(null);
   const [menuVisible, setMenuVisible] = useState(false);
-  const [currentUserName, setCurrentUserName] = useState(process.env.NEXT_PUBLIC_USER_NAME || 'ຜູ້ໃຊ້');
-
-  const isForms = pathname.startsWith('/forms') && !pathname.startsWith('/forms/new');
-  const isAnalytics = pathname.startsWith('/analytics');
-  const isNewForm = pathname.startsWith('/forms/new');
+  const [currentUserName, setCurrentUserName] = useState('ຜູ້ໃຊ້');
 
   useEffect(() => {
     const storedUser = getAuthUser();
@@ -26,6 +22,9 @@ export function Topbar() {
       setCurrentUserName(storedUser.name);
     }
   }, []);
+
+  const user = getAuthUser();
+  const visibleNav = getVisibleNavItems(MAIN_NAV_ITEMS, user?.role);
 
   const userMenuItems = [
     { label: lo.user.profile, icon: 'pi pi-user', command: () => router.push('/profile') },
@@ -35,10 +34,7 @@ export function Topbar() {
       label: lo.user.logout,
       icon: 'pi pi-sign-out',
       className: 'p-menuitem-danger',
-      command: () => {
-        clearAuthStorage();
-        router.push('/login');
-      },
+      command: () => clearAuthStorage(),
     },
   ];
 
@@ -48,15 +44,23 @@ export function Topbar() {
       style={{ background: '#1f60a1', borderBottom: '1px solid var(--color-border)' }}
     >
       <Link href="/" className="flex align-items-center gap-2" style={{ textDecoration: 'none' }}>
-        <Image src="/images/backgroundlogo.png" alt="EDISurvey" width={50} height={50} />
+        <img src="/images/backgroundlogo.png" alt="EDISurvey" width={50} height={50} />
         <span style={{ fontFamily: 'var(--font-heading)', fontSize: '1.25rem', fontWeight: 700, color: 'white' }}>
           {lo.app.title} || ການສ້າງຟອມສອບຖາມ , ສຳຫຼວດ ແລະ ສັງລວມເພື່ອການປະເມີນຂໍ້ມູນ
         </span>
       </Link>
       <nav className="flex align-items-center gap-2">
-        <Link href="/forms"><Button className={`topbar-nav-btn topbar-nav-btn-green${isForms ? ' topbar-active' : ''}`} label={lo.nav.forms} size="small" icon="pi pi-list" style={{ backgroundColor: '#10b981', borderColor: '#10b981', color: 'white' }} /></Link>
-        <Link href="/analytics"><Button className={`topbar-nav-btn topbar-nav-btn-purple${isAnalytics ? ' topbar-active' : ''}`} label={lo.nav.analytics} size="small" icon="pi pi-chart-bar" style={{ backgroundColor: '#8b5cf6', borderColor: '#8b5cf6', color: 'white' }} /></Link>
-        <Link href="/forms/new"><Button className={`topbar-nav-btn topbar-nav-btn-primary${isNewForm ? ' topbar-active' : ''}`} label={lo.nav.newForm} size="small" icon="pi pi-plus" /></Link>
+        {visibleNav.map((item) => (
+          <Link key={item.href} href={item.href}>
+            <Button
+              className={`topbar-nav-btn${pathname.startsWith(item.href) ? ' topbar-active' : ''}`}
+              label={item.label}
+              size="small"
+              icon={item.icon}
+              style={{ color: 'white' }}
+            />
+          </Link>
+        ))}
 
         <div>
           <Menu
@@ -74,7 +78,7 @@ export function Topbar() {
           >
             <span className="flex align-items-center gap-2">
               <i className="pi pi-user" />
-              <span>{process.env.NEXT_PUBLIC_USER_NAME || 'ຜູ້ໃຊ້'}</span>
+              <span>{currentUserName}</span>
               <i className={`pi ${menuVisible ? 'pi-chevron-up' : 'pi-chevron-down'}`} style={{ fontSize: '0.75rem' }} />
             </span>
           </Button>
