@@ -1,6 +1,6 @@
 import './globals.css';
 import type { Metadata } from 'next';
-import Providers from './providers';
+import Providers from '@/providers/AppProviders';
 
 export const metadata: Metadata = {
   title: 'EDL Survey ',

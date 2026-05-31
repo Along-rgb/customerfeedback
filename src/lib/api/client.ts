@@ -1,4 +1,4 @@
-import { getAuthToken } from '@/lib/auth';
+import { getAuthToken, clearAuthStorage } from '@/lib/auth';
 
 const BASE_URL = '/api/proxy';
 
@@ -31,7 +31,9 @@ export function sanitizeObject<T>(obj: T): T {
 
 async function handleResponse<T>(res: Response): Promise<T> {
   if (res.status === 401) {
-    throw { status: 401, message: 'Unauthorized' } satisfies ApiError;
+    clearAuthStorage();
+    const error = { status: 401, message: 'Unauthorized' } satisfies ApiError;
+    throw error;
   }
 
   if (!res.ok) {
@@ -44,11 +46,12 @@ async function handleResponse<T>(res: Response): Promise<T> {
 }
 
 function buildHeaders(authenticated: boolean): HeadersInit {
-  const headers: HeadersInit = { 'Content-Type': 'application/json' };
+  const headers: HeadersInit = {
+    'Content-Type': 'application/json',
+    'X-Requested-With': 'XMLHttpRequest',
+  };
   if (authenticated) {
     const token = getAuthToken();
-    // eslint-disable-next-line no-console
-    console.log('[buildHeaders] token exists:', !!token, 'length:', token?.length);
     if (token) {
       headers['Authorization'] = `Bearer ${token}`;
     }
@@ -89,5 +92,25 @@ export const apiClient = {
       headers: buildHeaders(authenticated),
     });
     return handleResponse<T>(res);
+  },
+
+  async download(path: string, authenticated = true): Promise<Response> {
+    const res = await fetch(`${BASE_URL}${path}`, {
+      method: 'GET',
+      headers: buildHeaders(authenticated),
+    });
+
+    if (res.status === 401) {
+      clearAuthStorage();
+      const error = { status: 401, message: 'Unauthorized' } satisfies ApiError;
+      throw error;
+    }
+
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({ error: res.statusText }));
+      throw { status: res.status, message: body.error ?? res.statusText } satisfies ApiError;
+    }
+
+    return res;
   },
 };

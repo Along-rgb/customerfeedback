@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { ENV } from '@/config/env';
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? '';
+const API_BASE_URL = ENV.API_BASE_URL;
 
 async function proxyRequest(req: NextRequest, method: string) {
   if (!API_BASE_URL) {
@@ -38,7 +39,15 @@ async function proxyRequest(req: NextRequest, method: string) {
       }
     });
 
-    const responseBody = await res.text();
+    const contentType = res.headers.get('content-type') || '';
+    const isBinary =
+      contentType.includes('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet') ||
+      contentType.includes('application/vnd.ms-excel') ||
+      contentType.includes('application/octet-stream') ||
+      contentType.includes('application/pdf') ||
+      contentType.includes('image/');
+
+    const responseBody = isBinary ? await res.arrayBuffer() : await res.text();
 
     return new NextResponse(responseBody, {
       status: res.status,
@@ -47,6 +56,7 @@ async function proxyRequest(req: NextRequest, method: string) {
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Unknown proxy error';
+    console.error('[Proxy Error]', targetUrl, message);
     return NextResponse.json(
       { error: `Proxy request failed: ${message}` },
       { status: 500 },

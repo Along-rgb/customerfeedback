@@ -7,7 +7,9 @@ export type QuestionType =
   | 'linear_scale'
   | 'date'
   | 'file'
-  | 'image';
+  | 'image'
+  | 'rating'
+  | 'multiple_topic_table';
 
 export interface Option {
   id: string;
@@ -37,7 +39,9 @@ export type Question =
   | (BaseQuestion & { type: 'linear_scale'; min: number; max: number; minLabel?: string; maxLabel?: string })
   | (BaseQuestion & { type: 'date' })
   | (BaseQuestion & { type: 'file'; accept?: string[] })
-  | (BaseQuestion & { type: 'image' });
+  | (BaseQuestion & { type: 'image' })
+  | (BaseQuestion & { type: 'rating' })
+  | (BaseQuestion & { type: 'multiple_topic_table'; rows: Option[]; columns: Option[] });
 
 export interface Section {
   id: string;

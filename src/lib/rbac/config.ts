@@ -7,20 +7,25 @@ export interface RoutePermission {
 
 export const PUBLIC_ROUTES: string[] = [
   '/login',
-  '/f',
+  '/f/',
 ];
 
 export const ADMIN_ROUTE_PERMISSIONS: RoutePermission[] = [
-  { path: '/forms', allowedRoles: ['SUPER_ADMIN'] },
-  { path: '/forms/new', allowedRoles: ['SUPER_ADMIN'] },
-  { path: '/analytics/All', allowedRoles: ['SUPER_ADMIN'] },
-  { path: '/analytics/settings', allowedRoles: ['SUPER_ADMIN'] },
-  { path: '/analytics/settings/users', allowedRoles: ['SUPER_ADMIN'] },
-  { path: '/analytics/settings/surveys', allowedRoles: ['SUPER_ADMIN'] },
-  { path: '/analytics/settings/customer-types', allowedRoles: ['SUPER_ADMIN'] },
+  // SUPER_ADMIN only
+  { path: '/All', allowedRoles: ['SUPER_ADMIN'] },
+  { path: '/settings', allowedRoles: ['SUPER_ADMIN'] },
+  { path: '/settings/users', allowedRoles: ['SUPER_ADMIN'] },
+  { path: '/settings/surveys', allowedRoles: ['SUPER_ADMIN'] },
+  { path: '/settings/surveys/new', allowedRoles: ['SUPER_ADMIN'] },
+  { path: '/settings/customer-types', allowedRoles: ['SUPER_ADMIN'] },
+  { path: '/settings/village', allowedRoles: ['SUPER_ADMIN'] },
+  // REGION_ADMIN / PROVINCE_ADMIN shared
   { path: '/analytics', allowedRoles: ['SUPER_ADMIN', 'REGION_ADMIN', 'PROVINCE_ADMIN'] },
-  { path: '/analytics/reports', allowedRoles: ['SUPER_ADMIN', 'REGION_ADMIN', 'PROVINCE_ADMIN'] },
-  { path: '/analytics/export', allowedRoles: ['SUPER_ADMIN', 'REGION_ADMIN', 'PROVINCE_ADMIN'] },
+  { path: '/reports', allowedRoles: ['SUPER_ADMIN', 'REGION_ADMIN', 'PROVINCE_ADMIN'] },
+  { path: '/export', allowedRoles: ['SUPER_ADMIN', 'REGION_ADMIN', 'PROVINCE_ADMIN'] },
+  // PROVINCE_ADMIN only
+  { path: '/provincess', allowedRoles: ['PROVINCE_ADMIN'] },
+  // Common
   { path: '/change-password', allowedRoles: ['SUPER_ADMIN', 'REGION_ADMIN', 'PROVINCE_ADMIN'] },
   { path: '/profile', allowedRoles: ['SUPER_ADMIN', 'REGION_ADMIN', 'PROVINCE_ADMIN'] },
 ];
@@ -34,27 +39,24 @@ export interface NavItem {
 }
 
 export const MAIN_NAV_ITEMS: NavItem[] = [
-  { label: 'ແບບຟອມ', icon: 'pi pi-file-edit', href: '/forms', allowedRoles: ['SUPER_ADMIN'] },
-  { label: 'ສ້າງແບບຟອມໃໝ່', icon: 'pi pi-plus', href: '/forms/new', allowedRoles: ['SUPER_ADMIN'] },
-  { label: 'ການວິເຄາະ', icon: 'pi pi-chart-bar', href: '/analytics', allowedRoles: ['SUPER_ADMIN', 'REGION_ADMIN', 'PROVINCE_ADMIN'] },
+  { label: 'ການວິເຄາະທັງໝົດ', icon: 'pi pi-chart-scatter', href: '/All', allowedRoles: ['SUPER_ADMIN'] },
+  { label: 'ຄຳຕອບທັງໝົດ', icon: 'pi pi-chart-bar', href: '/analytics', allowedRoles: ['REGION_ADMIN'] },
+  { label: 'ຄຳຕອບທັງໝົດ', icon: 'pi pi-chart-bar', href: '/provincess', allowedRoles: ['PROVINCE_ADMIN'] },
+  { label: 'ລາຍງານ', icon: 'pi pi-file', href: '/reports', allowedRoles: ['SUPER_ADMIN', 'REGION_ADMIN', 'PROVINCE_ADMIN'] },
+  { label: 'ສົ່ງອອກ', icon: 'pi pi-download', href: '/export', allowedRoles: ['SUPER_ADMIN', 'REGION_ADMIN', 'PROVINCE_ADMIN'] },
+  { label: 'ແບບຟອມ', icon: 'pi pi-file-edit', href: '/settings/surveys', allowedRoles: ['SUPER_ADMIN'] },
+  { label: 'ສ້າງແບບຟອມໃໝ່', icon: 'pi pi-plus', href: '/settings/surveys/new', allowedRoles: ['SUPER_ADMIN'] },
 ];
 
 export const ANALYTICS_NAV_ITEMS: NavItem[] = [
-  { label: 'ຄຳຖາມ-ຄຳຕອບທັງໝົດ', icon: 'pi pi-chart-scatter', href: '/analytics/All', allowedRoles: ['SUPER_ADMIN'] },
-  { label: 'ຄຳຕອບທັງໝົດ', icon: 'pi pi-chart-bar', href: '/analytics', allowedRoles: ['SUPER_ADMIN', 'REGION_ADMIN', 'PROVINCE_ADMIN'] },
-  { label: 'ລາຍງານ', icon: 'pi pi-file', href: '/analytics/reports', allowedRoles: ['SUPER_ADMIN', 'REGION_ADMIN', 'PROVINCE_ADMIN'] },
-  { label: 'ສົ່ງອອກ', icon: 'pi pi-download', href: '/analytics/export', allowedRoles: ['SUPER_ADMIN', 'REGION_ADMIN', 'PROVINCE_ADMIN'] },
-  {
-    label: 'ການຕັ້ງຄ່າ',
-    icon: 'pi pi-cog',
-    href: '/analytics/settings',
-    allowedRoles: ['SUPER_ADMIN'],
-    children: [
-      { label: 'ສ້າງຜ้ູໃຊ້ງານ', icon: 'pi pi-user-plus', href: '/analytics/settings/users', allowedRoles: ['SUPER_ADMIN'] },
-      { label: 'ສ້າງແບບສອບຖາມ', icon: 'pi pi-file-edit', href: '/analytics/settings/surveys', allowedRoles: ['SUPER_ADMIN'] },
-      { label: 'ສ້າງປະເພດຜູ້ຊົມໃຊ້', icon: 'pi pi-users', href: '/analytics/settings/customer-types', allowedRoles: ['SUPER_ADMIN'] },
-    ],
-  },
+  { label: 'ພາບລວມ Feedback', icon: 'pi pi-chart-scatter', href: '/All', allowedRoles: ['SUPER_ADMIN'] },
+  { label: 'ຄຳຕອບທັງໝົດ', icon: 'pi pi-chart-bar', href: '/analytics', allowedRoles: ['REGION_ADMIN'] },
+  { label: 'ຄຳຕອບທັງໝົດ', icon: 'pi pi-chart-bar', href: '/provincess', allowedRoles: ['PROVINCE_ADMIN'] },
+  { label: 'ລາຍງານ', icon: 'pi pi-file', href: '/reports', allowedRoles: ['SUPER_ADMIN', 'REGION_ADMIN', 'PROVINCE_ADMIN'] },
+  { label: 'ສ້າງຜູ້ໃຊ້ງານ', icon: 'pi pi-user-plus', href: '/settings/users', allowedRoles: ['SUPER_ADMIN'] },
+  { label: 'ແບບສອບຖາມທັງໝົດ', icon: 'pi pi-file-edit', href: '/settings/surveys', allowedRoles: ['SUPER_ADMIN'] },
+  { label: 'ສ້າງປະເພດຜູ້ຊົມໃຊ້', icon: 'pi pi-users', href: '/settings/customer-types', allowedRoles: ['SUPER_ADMIN'] },
+  { label: 'ສ້າງບ້ານໃໝ່', icon: 'pi pi-home', href: '/settings/village', allowedRoles: ['SUPER_ADMIN'] },
 ];
 
 export function isPublicRoute(pathname: string): boolean {

@@ -1,8 +1,8 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { getAuthToken, getAuthUser } from '@/lib/auth';
+import { getAuthToken, getAuthUser, onAuthChange } from '@/lib/auth';
 import { isPublicRoute, isRouteAllowed } from './config';
 
 interface Props {
@@ -14,7 +14,7 @@ export function AuthGuard({ children }: Props) {
   const router = useRouter();
   const [authorized, setAuthorized] = useState<boolean | null>(null);
 
-  useEffect(() => {
+  const checkAuth = useCallback(() => {
     if (isPublicRoute(pathname)) {
       setAuthorized(true);
       return;
@@ -37,6 +37,12 @@ export function AuthGuard({ children }: Props) {
 
     setAuthorized(true);
   }, [pathname, router]);
+
+  useEffect(() => {
+    checkAuth();
+    const unsubscribe = onAuthChange(() => checkAuth());
+    return unsubscribe;
+  }, [checkAuth]);
 
   if (authorized === null) {
     return (

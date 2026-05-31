@@ -4,7 +4,9 @@ import type { PaginatedResponse, SurveyAnswer, SurveyResponse } from '@/types/v1
 
 export interface SubmitResponsePayload {
   surveyId: string;
-  customerNumber: string;
+  customerName: string;
+  customerNumber: number;
+  customerPhoneNumber: string;
   customerType: string;
   monoPhaseMeterCount: number;
   threePhaseMeterCount: number;

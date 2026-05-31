@@ -40,15 +40,17 @@ export interface SurveyAnswerOption {
 
 export interface SurveyAnswer {
   questionId: string;
-  textValue?: string | null;
-  ratingValue?: number | null;
+  textValue?: string;
+  ratingValue?: number;
   selectedOptions?: SurveyAnswerOption[];
 }
 
 export interface SurveyResponse {
   id: string;
   surveyId: string;
-  customerNumber: string;
+  customerName: string;
+  customerNumber: number;
+  customerPhoneNumber: string;
   customerType: string;
   monoPhaseMeterCount: number;
   threePhaseMeterCount: number;

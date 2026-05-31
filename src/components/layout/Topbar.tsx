@@ -1,13 +1,42 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import Link from 'next/link';
 import { useRouter, usePathname } from 'next/navigation';
 import { Button } from 'primereact/button';
 import { Menu } from 'primereact/menu';
 import { lo } from '@/lib/i18n/lo';
-import { clearAuthStorage, getAuthUser } from '@/lib/auth';
-import { MAIN_NAV_ITEMS, getVisibleNavItems } from '@/lib/rbac/config';
+import { clearAuthStorage, getAuthUser, onAuthChange } from '@/lib/auth';
+import { ANALYTICS_NAV_ITEMS, getVisibleNavItems } from '@/lib/rbac/config';
+import type { NavItem } from '@/lib/rbac/config';
+
+interface RouterLike {
+  push: (url: string) => void;
+}
+
+function navItemsToMenuModel(items: NavItem[], pathname: string, router: RouterLike) {
+  return items.flatMap((item) => {
+    const result = [];
+    result.push({
+      label: item.label,
+      icon: item.icon,
+      command: () => router.push(item.href),
+      className: pathname === item.href || pathname.startsWith(item.href + '/') ? 'font-bold' : '',
+    });
+    if (item.children && item.children.length > 0) {
+      result.push({ separator: true });
+      item.children.forEach((child) => {
+        result.push({
+          label: child.label,
+          icon: child.icon,
+          command: () => router.push(child.href),
+          className: pathname === child.href || pathname.startsWith(child.href + '/') ? 'font-bold' : '',
+        });
+      });
+      result.push({ separator: true });
+    }
+    return result;
+  });
+}
 
 export function Topbar() {
   const router = useRouter();
@@ -15,19 +44,32 @@ export function Topbar() {
   const menuRef = useRef<Menu>(null);
   const [menuVisible, setMenuVisible] = useState(false);
   const [currentUserName, setCurrentUserName] = useState('ຜູ້ໃຊ້');
+  const [isMobile, setIsMobile] = useState(false);
 
   useEffect(() => {
-    const storedUser = getAuthUser();
-    if (storedUser?.name) {
-      setCurrentUserName(storedUser.name);
-    }
+    const updateUser = () => {
+      const storedUser = getAuthUser();
+      setCurrentUserName(storedUser?.name ?? 'ຜູ້ໃຊ້');
+    };
+
+    updateUser();
+    return onAuthChange(updateUser);
+  }, []);
+
+  useEffect(() => {
+    const check = () => setIsMobile(window.innerWidth < 768);
+    check();
+    window.addEventListener('resize', check);
+    return () => window.removeEventListener('resize', check);
   }, []);
 
   const user = getAuthUser();
-  const visibleNav = getVisibleNavItems(MAIN_NAV_ITEMS, user?.role);
+  const visibleNav = getVisibleNavItems(ANALYTICS_NAV_ITEMS, user?.role);
+  const sidebarMenuModel = isMobile ? navItemsToMenuModel(visibleNav, pathname, router) : [];
 
   const userMenuItems = [
-    { label: lo.user.profile, icon: 'pi pi-user', command: () => router.push('/profile') },
+    ...sidebarMenuModel,
+    ...(sidebarMenuModel.length > 0 ? [{ separator: true }] : []),
     { label: lo.user.changePassword, icon: 'pi pi-key', command: () => router.push('/change-password') },
     { separator: true },
     {
@@ -40,28 +82,25 @@ export function Topbar() {
 
   return (
     <header
-      className="flex align-items-center justify-content-between px-4 py-3"
-      style={{ background: '#1f60a1', borderBottom: '1px solid var(--color-border)' }}
+      className="topbar flex align-items-center justify-content-between px-4 py-3"
+      style={{ background: 'linear-gradient(to left, rgba(200, 230, 255, 0.92) 0%, rgba(241, 245, 249, 0.95) 100%)', borderBottom: '1px solid var(--color-border)', width: '100%' }}
     >
-      <Link href="/" className="flex align-items-center gap-2" style={{ textDecoration: 'none' }}>
-        <img src="/images/backgroundlogo.png" alt="EDISurvey" width={50} height={50} />
-        <span style={{ fontFamily: 'var(--font-heading)', fontSize: '1.25rem', fontWeight: 700, color: 'white' }}>
-          {lo.app.title} || ການສ້າງຟອມສອບຖາມ , ສຳຫຼວດ ແລະ ສັງລວມເພື່ອການປະເມີນຂໍ້ມູນ
+      <div className="flex align-items-center" style={{ flex: 1 }}>
+        <span
+          style={{
+            fontSize: '1.35rem',
+            fontWeight: 700,
+            background: 'linear-gradient(to right, #1e3a5f, #60a5fa)',
+            WebkitBackgroundClip: 'text',
+            WebkitTextFillColor: 'transparent',
+            filter: 'drop-shadow(1px 1px 2px rgba(0, 0, 0, 0.15))',
+            letterSpacing: '0.02em',
+          }}
+        >
+          ແບບສອບຖາມ ແລະ ການປະເມີນ
         </span>
-      </Link>
-      <nav className="flex align-items-center gap-2">
-        {visibleNav.map((item) => (
-          <Link key={item.href} href={item.href}>
-            <Button
-              className={`topbar-nav-btn${pathname.startsWith(item.href) ? ' topbar-active' : ''}`}
-              label={item.label}
-              size="small"
-              icon={item.icon}
-              style={{ color: 'white' }}
-            />
-          </Link>
-        ))}
-
+      </div>
+      <nav className="flex align-items-center gap-2" style={{ flexShrink: 0 }}>
         <div>
           <Menu
             model={userMenuItems}
@@ -73,12 +112,14 @@ export function Topbar() {
           <Button
             text
             size="small"
-            style={{ fontWeight: 600, color: 'white' }}
+            style={{ fontWeight: 600, color: '#1f2937' }}
             onClick={(e) => menuRef.current?.toggle(e)}
           >
             <span className="flex align-items-center gap-2">
               <i className="pi pi-user" />
-              <span>{currentUserName}</span>
+              <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 120, display: 'inline-block', verticalAlign: 'bottom' }}>
+                {currentUserName}
+              </span>
               <i className={`pi ${menuVisible ? 'pi-chevron-up' : 'pi-chevron-down'}`} style={{ fontSize: '0.75rem' }} />
             </span>
           </Button>

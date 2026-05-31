@@ -34,6 +34,10 @@ export const surveyApiService = {
     return apiClient.get<Survey>(`/surveys/${id}`);
   },
 
+  getActiveById(id: string): Promise<Survey | null> {
+    return apiClient.get<Survey | null>(`/surveys/active?surveyId=${encodeURIComponent(id)}`, false);
+  },
+
   list(params?: ListSurveysParams): Promise<PaginatedResponse<Survey>> {
     const searchParams = new URLSearchParams();
     if (params?.page) searchParams.set('page', String(params.page));
