@@ -19,6 +19,8 @@ export function DashboardClient() {
     provinceOptions,
     heatmapLevel,
     setHeatmapLevel,
+    heatmapLevels,
+    canCompareProvinces,
     trendGroupBy,
     setTrendGroupBy,
     compareProvinceId,
@@ -52,6 +54,7 @@ export function DashboardClient() {
               loading={loading.heatmap}
               level={heatmapLevel}
               onLevelChange={setHeatmapLevel}
+              availableLevels={heatmapLevels}
             />
             <SatisfactionTrend
               data={trend}
@@ -67,6 +70,7 @@ export function DashboardClient() {
             compareProvinceId={compareProvinceId}
             onCompareProvinceChange={setCompareProvinceId}
             provinceOptions={provinceOptions}
+            allowCompare={canCompareProvinces}
           />
         </div>
       </main>

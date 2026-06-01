@@ -31,7 +31,6 @@ function buildSecurityHeaders(): Record<string, string> {
     "frame-ancestors 'none'",
     "base-uri 'self'",
     "form-action 'self'",
-    'upgrade-insecure-requests',
   ];
 
   return {

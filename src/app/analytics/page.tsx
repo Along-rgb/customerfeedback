@@ -1,5 +1,5 @@
-import { AnalyticsClient } from '@/features/survey-list/client/SurveyListClient';
+import { DashboardClient } from '@/features/dashboard/client/DashboardClient';
 
 export default function AnalyticsOverviewPage() {
-  return <AnalyticsClient />;
+  return <DashboardClient />;
 }

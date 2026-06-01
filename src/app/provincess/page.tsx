@@ -1,5 +1,5 @@
-import { ProvincessClient } from '@/features/survey-list/client/ProvinceSurveyListClient';
+import { DashboardClient } from '@/features/dashboard/client/DashboardClient';
 
 export default function ProvincessPage() {
-  return <ProvincessClient />;
+  return <DashboardClient />;
 }

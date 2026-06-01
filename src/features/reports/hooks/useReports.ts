@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useMemo } from 'react';
+import { getAuthUser } from '@/lib/auth';
 import { reportsApiService } from '@/features/reports/services/reports.service';
 import { responseApiService } from '@/lib/api/response.service';
 import { customerTypeApiService } from '@/features/settings/customer-types/services/customer-type.service';
@@ -50,6 +51,20 @@ export function useReports() {
   const setSelectedSectionId = useReportsStore((s) => s.setSelectedSectionId);
   const resetFilters = useReportsStore((s) => s.resetFilters);
 
+  // Geographic aggregation level clamped by RBAC (System_Logic 3.4).
+  const geoLevels = useMemo<Array<'region' | 'province' | 'district' | 'village'>>(() => {
+    const role = getAuthUser()?.role;
+    if (role === 'PROVINCE_ADMIN') return ['district', 'village'];
+    if (role === 'REGION_ADMIN') return ['province', 'district', 'village'];
+    return ['region', 'province', 'district', 'village'];
+  }, []);
+
+  useEffect(() => {
+    if (!geoLevels.includes(geoLevel)) {
+      setGeoLevel(geoLevels[0]);
+    }
+  }, [geoLevels, geoLevel, setGeoLevel]);
+
   const [overallData, setOverallData] = useState<OverallSummaryResponse | null>(null);
   const [geoData, setGeoData] = useState<GeographicBreakdownResponse | null>(null);
   const [customerData, setCustomerData] = useState<CustomerTypeAnalysisResponse | null>(null);
@@ -75,10 +90,9 @@ export function useReports() {
     setTimeout(() => setToast(null), 4000);
   }, []);
 
-  // Overall
+  // Overall — loaded regardless of active tab so the section list
+  // (overallData.bySection) is always available for the section-graph tab.
   useEffect(() => {
-    if (activeTab !== 'overall') return;
-
     let cancelled = false;
     setLoading((prev) => ({ ...prev, overall: true }));
 

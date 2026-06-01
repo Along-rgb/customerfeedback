@@ -5,7 +5,7 @@ import { Dropdown } from 'primereact/dropdown';
 import { Calendar } from 'primereact/calendar';
 import { Button } from 'primereact/button';
 import { dashboardApiService } from '@/features/dashboard/services/dashboard.service';
-import type { DashboardFilters, FilterOptionsResponse, FilterOptionItem } from '@/features/dashboard/types';
+import type { DashboardFilters, FilterOptionsResponse, FilterOptionItem, UserScope } from '@/features/dashboard/types';
 
 interface FilterPanelProps {
   filters: DashboardFilters;
@@ -27,6 +27,12 @@ function decodeHtmlEntities(input: string): string {
 export const FilterPanel: React.FC<FilterPanelProps> = ({ filters, onChange, loading }) => {
   const [options, setOptions] = useState<FilterOptionsResponse | null>(null);
   const [fetching, setFetching] = useState(false);
+
+  const userScope: UserScope | null = options?.userScope ?? null;
+  const isRegionAdmin = userScope?.role === 'REGION_ADMIN';
+  const isProvinceAdmin = userScope?.role === 'PROVINCE_ADMIN';
+  const regionLocked = isRegionAdmin || isProvinceAdmin;
+  const provinceLocked = isProvinceAdmin;
 
   const parseDate = (s: string): Date => {
     const [dd, mm, yyyy] = s.split('-').map(Number);
@@ -73,6 +79,23 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({ filters, onChange, loa
     onChange({ ...filters, ...patch });
   };
 
+  // Auto-lock geographic filters to the user's RBAC scope.
+  useEffect(() => {
+    if (!userScope) return;
+    if (isRegionAdmin && userScope.regionId && !filters.regionId) {
+      update({ regionId: userScope.regionId, provinceId: '', districtId: '', villageId: '' });
+    }
+    if (isProvinceAdmin && userScope.provinceId && !filters.provinceId) {
+      update({
+        regionId: userScope.regionId ?? '',
+        provinceId: userScope.provinceId,
+        districtId: '',
+        villageId: '',
+      });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userScope]);
+
   const handleProvinceChange = (value: string) => {
     update({ provinceId: value, districtId: '', villageId: '' });
   };
@@ -87,8 +110,9 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({ filters, onChange, loa
       surveyId: '',
       startDate: null,
       endDate: null,
-      regionId: '',
-      provinceId: '',
+      // Preserve locked scope so admins cannot clear past their jurisdiction.
+      regionId: regionLocked ? (userScope?.regionId ?? '') : '',
+      provinceId: provinceLocked ? (userScope?.provinceId ?? '') : '',
       districtId: '',
       villageId: '',
     });
@@ -156,6 +180,7 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({ filters, onChange, loa
             onChange={(e) => update({ regionId: String(e.value ?? ''), provinceId: '', districtId: '', villageId: '' })}
             placeholder="ເລືອກພາກ"
             loading={fetching || loading}
+            disabled={regionLocked}
             className="w-full"
           />
         </div>
@@ -168,6 +193,7 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({ filters, onChange, loa
             onChange={(e) => handleProvinceChange(String(e.value ?? ''))}
             placeholder="ເລືອກແຂວງ"
             loading={fetching || loading}
+            disabled={provinceLocked}
             className="w-full"
           />
         </div>

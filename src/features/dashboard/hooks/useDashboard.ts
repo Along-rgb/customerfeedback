@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useCallback, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { getAuthToken } from '@/lib/auth';
+import { getAuthToken, getAuthUser } from '@/lib/auth';
 import { dashboardApiService } from '@/features/dashboard/services/dashboard.service';
 import { geographyApiService } from '@/lib/api/geography.service';
 import { useDashboardStore } from '@/features/dashboard/store/dashboardStore';
@@ -65,6 +65,24 @@ export function useDashboard() {
     () => loading.kpi || loading.heatmap || loading.trend || loading.sections,
     [loading]
   );
+
+  // Heatmap levels available per RBAC role (System_Logic 3.8).
+  const heatmapLevels = useMemo<Array<'region' | 'province' | 'district'>>(() => {
+    const role = getAuthUser()?.role;
+    if (role === 'PROVINCE_ADMIN') return ['district'];
+    if (role === 'REGION_ADMIN') return ['province', 'district'];
+    return ['region', 'province', 'district'];
+  }, []);
+
+  // Clamp the active level to the allowed set for the current role.
+  useEffect(() => {
+    if (!heatmapLevels.includes(heatmapLevel)) {
+      setHeatmapLevel(heatmapLevels[0]);
+    }
+  }, [heatmapLevels, heatmapLevel, setHeatmapLevel]);
+
+  // Province comparison in section scores is SUPER_ADMIN-only (System_Logic 3.10).
+  const canCompareProvinces = useMemo(() => getAuthUser()?.role === 'SUPER_ADMIN', []);
 
   // Load provinces once on mount
   useEffect(() => {
@@ -238,6 +256,8 @@ export function useDashboard() {
     provinceOptions,
     heatmapLevel,
     setHeatmapLevel,
+    heatmapLevels,
+    canCompareProvinces,
     trendGroupBy,
     setTrendGroupBy,
     compareProvinceId,

@@ -137,8 +137,9 @@ export function PublicSurveyPage({ surveyId }: Props) {
     let active = true;
 
     const loadDistricts = async () => {
-      const query = new URLSearchParams({ provinceId: watchProvinceId }).toString();
-      const list = await fetchListWithFallback<District>(`/districts?${query}`);
+      const list = await fetchListWithFallback<District>(
+        `/districts/by-province/${encodeURIComponent(watchProvinceId)}`,
+      );
       if (!active) return;
       setDistricts(list);
     };
@@ -161,8 +162,9 @@ export function PublicSurveyPage({ surveyId }: Props) {
     let active = true;
 
     const loadVillages = async () => {
-      const query = new URLSearchParams({ districtId: watchDistrictId }).toString();
-      const list = await fetchListWithFallback<Village>(`/villages?${query}`);
+      const list = await fetchListWithFallback<Village>(
+        `/villages/by-district/${encodeURIComponent(watchDistrictId)}`,
+      );
       if (!active) return;
       setVillages(list);
     };
@@ -206,7 +208,11 @@ export function PublicSurveyPage({ surveyId }: Props) {
   }
 
   const sections: SurveySection[] = survey.sections ?? [];
-  const allSections = [{ id: '__customer_info', title: 'ຂໍ້ມູນລູກຄ້າ', order: -1, questions: [] as SurveyQuestion[] }, ...sections];
+  const allSections = [
+    { id: '__customer_info_1', title: 'ຂໍ້ມູນລູກຄ້າ', order: -2, questions: [] as SurveyQuestion[] },
+    { id: '__customer_info_2', title: 'ຂໍ້ມູນຊົມໃຊ້ໄຟຂອງ ລູກຄ້າ', order: -1, questions: [] as SurveyQuestion[] },
+    ...sections,
+  ];
   const totalSections = allSections.length;
   const currentSection = allSections[currentSectionIndex];
   const isLastSection = currentSectionIndex === totalSections - 1;
@@ -274,7 +280,9 @@ export function PublicSurveyPage({ surveyId }: Props) {
   const goNext = async () => {
     let valid = false;
     if (currentSectionIndex === 0) {
-      valid = await trigger(['customerName', 'customerNumber', 'customerType', 'provinceId', 'districtId', 'villageId']);
+      valid = await trigger(['customerName', 'customerPhoneNumber', 'provinceId', 'districtId', 'villageId']);
+    } else if (currentSectionIndex === 1) {
+      valid = await trigger(['customerNumber', 'customerType']);
     } else {
       const requiredQuestionIds = currentSection.questions
         .filter((q) => q.isRequired)
@@ -381,7 +389,7 @@ export function PublicSurveyPage({ surveyId }: Props) {
         </div>
       </div>
 
-      {currentSectionIndex > 0 && (
+      {currentSectionIndex > 1 && (
         <div
           className="card-surface"
           style={{
@@ -398,10 +406,13 @@ export function PublicSurveyPage({ surveyId }: Props) {
 
       <form onSubmit={onSubmit}>
         {currentSectionIndex === 0 && (
-          <div className="card-surface mb-3">
-            <h3 style={{ marginTop: 0 }}>1. ຂໍ້ມູນລູກຄ້າ</h3>
-            <div className="flex flex-column gap-3">
-              <div className="flex flex-column gap-1">
+          <>
+            <div className="card-surface" style={{ background: '#2563eb', color: '#fff', textAlign: 'center', padding: '1rem 1.25rem' }}>
+              <h3 style={{ margin: 0, color: '#fff', fontSize: '1.15rem' }}>1. ຂໍ້ມູນລູກຄ້າ</h3>
+            </div>
+
+            <div className="card-surface mb-3">
+              <div className="flex flex-column gap-2">
                 <label style={{ fontWeight: 600 }}>ຊື່ລູກຄ້າ ຫຼື ອົງກອນ *</label>
                 <Controller
                   name="customerName"
@@ -417,7 +428,84 @@ export function PublicSurveyPage({ surveyId }: Props) {
                   )}
                 />
               </div>
-              <div className="flex flex-column gap-1">
+            </div>
+
+            <div className="card-surface mb-3">
+              <div className="flex flex-column gap-2">
+                <label style={{ fontWeight: 600 }}>ເບີໂທລະສັບ</label>
+                <Controller
+                  name="customerPhoneNumber"
+                  control={control}
+                  render={({ field, fieldState }) => (
+                    <>
+                      <div className={`material-input-wrap ${fieldState.error ? 'has-error' : ''}`}>
+                        <InputText {...field} className="w-full" />
+                      </div>
+                      {fieldState.error && <small className="p-error">{fieldState.error.message}</small>}
+                    </>
+                  )}
+                />
+              </div>
+            </div>
+
+            <div className="card-surface mb-3">
+              <h4 style={{ margin: '0 0 0.75rem 0' }}>ທີ່ຢູ່</h4>
+              <div className="grid">
+                <div className="col-12 md:col-6 flex flex-column gap-2">
+                  <label style={{ fontWeight: 600 }}>ແຂວງ *</label>
+                  <Controller
+                    name="provinceId"
+                    control={control}
+                    rules={{ required: 'ກະລຸນາເລືອກແຂວງ' }}
+                    render={({ field, fieldState }) => (
+                      <>
+                        <Dropdown value={field.value} onChange={(e) => field.onChange(e.value)} options={provinces} optionLabel="name" optionValue="id" placeholder="ເລືອກແຂວງ" className={`w-full ${fieldState.error ? 'p-invalid' : ''}`} />
+                        {fieldState.error && <small className="p-error">{fieldState.error.message}</small>}
+                      </>
+                    )}
+                  />
+                </div>
+                <div className="col-12 md:col-6 flex flex-column gap-2">
+                  <label style={{ fontWeight: 600 }}>ເມືອງ *</label>
+                  <Controller
+                    name="districtId"
+                    control={control}
+                    rules={{ required: 'ກະລຸນາເລືອກເມືອງ' }}
+                    render={({ field, fieldState }) => (
+                      <>
+                        <Dropdown value={field.value} onChange={(e) => field.onChange(e.value)} options={districts} optionLabel="name" optionValue="id" placeholder="ເລືອກເມືອງ" className={`w-full ${fieldState.error ? 'p-invalid' : ''}`} disabled={!watchProvinceId} />
+                        {fieldState.error && <small className="p-error">{fieldState.error.message}</small>}
+                      </>
+                    )}
+                  />
+                </div>
+                <div className="col-12 md:col-6 flex flex-column gap-2">
+                  <label style={{ fontWeight: 600 }}>ບ້ານ *</label>
+                  <Controller
+                    name="villageId"
+                    control={control}
+                    rules={{ required: 'ກະລຸນາເລືອກບ້ານ' }}
+                    render={({ field, fieldState }) => (
+                      <>
+                        <Dropdown value={field.value} onChange={(e) => field.onChange(e.value)} options={villages} optionLabel="name" optionValue="id" placeholder="ເລືອກບ້ານ" className={`w-full ${fieldState.error ? 'p-invalid' : ''}`} disabled={!watchDistrictId} />
+                        {fieldState.error && <small className="p-error">{fieldState.error.message}</small>}
+                      </>
+                    )}
+                  />
+                </div>
+              </div>
+            </div>
+          </>
+        )}
+
+        {currentSectionIndex === 1 && (
+          <>
+            <div className="card-surface" style={{ background: '#2563eb', color: '#fff', textAlign: 'center', padding: '1rem 1.25rem' }}>
+              <h3 style={{ margin: 0, color: '#fff', fontSize: '1.15rem' }}>2. ຂໍ້ມູນຊົມໃຊ້ໄຟຂອງ ລູກຄ້າ</h3>
+            </div>
+
+            <div className="card-surface mb-3">
+              <div className="flex flex-column gap-2">
                 <label style={{ fontWeight: 600 }}>ເລກບັນຊີຜູ້ຊົມໃຊ້ໄຟ (ຕົວຢ່າງ: 00012345) *</label>
                 <Controller
                   name="customerNumber"
@@ -433,22 +521,10 @@ export function PublicSurveyPage({ surveyId }: Props) {
                   )}
                 />
               </div>
-              <div className="flex flex-column gap-1">
-                <label style={{ fontWeight: 600 }}>ເບີໂທລະສັບ</label>
-                <Controller
-                  name="customerPhoneNumber"
-                  control={control}
-                  render={({ field, fieldState }) => (
-                    <>
-                      <div className={`material-input-wrap ${fieldState.error ? 'has-error' : ''}`}>
-                        <InputText {...field} className="w-full" />
-                      </div>
-                      {fieldState.error && <small className="p-error">{fieldState.error.message}</small>}
-                    </>
-                  )}
-                />
-              </div>
-              <div className="flex flex-column gap-1">
+            </div>
+
+            <div className="card-surface mb-3">
+              <div className="flex flex-column gap-2">
                 <label style={{ fontWeight: 600 }}>ປະເພດຂອງຜູ້ຊົມໃຊ້ໄຟ *</label>
                 <Controller
                   name="customerType"
@@ -470,78 +546,35 @@ export function PublicSurveyPage({ surveyId }: Props) {
                   )}
                 />
               </div>
-              <h4 style={{ marginBottom: 4 }}>2. ຈຳນວນໝໍ້ນັບໄຟ ຫຼື ຈຳນວນໝໍ້ແປງທີ່ຊົມໃຊ້</h4>
+            </div>
+
+            <div className="card-surface mb-3">
+              <h4 style={{ margin: '0 0 0.75rem 0' }}>ຈຳນວນໝໍ້ນັບໄຟ ຫຼື ຈຳນວນໝໍ້ແປງທີ່ຊົມໃຊ້</h4>
               <div className="grid">
-                <div className="col-12 md:col-4">
+                <div className="col-12 md:col-4 flex flex-column gap-2">
                   <label style={{ fontWeight: 600 }}>1 ເຟສ 3 ສາຍ</label>
                   <Controller name="monoPhaseMeterCount" control={control} render={({ field }) => (
                     <InputNumber value={field.value} onValueChange={(e) => field.onChange(e.value ?? 0)} min={0} className="w-full" />
                   )} />
                 </div>
-                <div className="col-12 md:col-4">
+                <div className="col-12 md:col-4 flex flex-column gap-2">
                   <label style={{ fontWeight: 600 }}>3 ເຟສ 4 ສາຍ</label>
                   <Controller name="threePhaseMeterCount" control={control} render={({ field }) => (
                     <InputNumber value={field.value} onValueChange={(e) => field.onChange(e.value ?? 0)} min={0} className="w-full" />
                   )} />
                 </div>
-                <div className="col-12 md:col-4">
+                <div className="col-12 md:col-4 flex flex-column gap-2">
                   <label style={{ fontWeight: 600 }}>ໝໍ້ແປງຂະໜາດ 100 kVA</label>
                   <Controller name="transformer100kVA" control={control} render={({ field }) => (
                     <InputNumber value={field.value} onValueChange={(e) => field.onChange(e.value ?? 0)} min={0} className="w-full" />
                   )} />
                 </div>
               </div>
-
-              <h4>3. ທີ່ຢູ່</h4>
-              <div className="grid">
-                <div className="col-12 md:col-6">
-                  <label style={{ fontWeight: 600 }}>ແຂວງ *</label>
-                  <Controller
-                    name="provinceId"
-                    control={control}
-                    rules={{ required: 'ກະລຸນາເລືອກແຂວງ' }}
-                    render={({ field, fieldState }) => (
-                      <>
-                        <Dropdown value={field.value} onChange={(e) => field.onChange(e.value)} options={provinces} optionLabel="name" optionValue="id" placeholder="ເລືອກແຂວງ" className={`w-full ${fieldState.error ? 'p-invalid' : ''}`} />
-                        {fieldState.error && <small className="p-error">{fieldState.error.message}</small>}
-                      </>
-                    )}
-                  />
-                </div>
-                <div className="col-12 md:col-6">
-                  <label style={{ fontWeight: 600 }}>ເມືອງ *</label>
-                  <Controller
-                    name="districtId"
-                    control={control}
-                    rules={{ required: 'ກະລຸນາເລືອກເມືອງ' }}
-                    render={({ field, fieldState }) => (
-                      <>
-                        <Dropdown value={field.value} onChange={(e) => field.onChange(e.value)} options={districts} optionLabel="name" optionValue="id" placeholder="ເລືອກເມືອງ" className={`w-full ${fieldState.error ? 'p-invalid' : ''}`} disabled={!watchProvinceId} />
-                        {fieldState.error && <small className="p-error">{fieldState.error.message}</small>}
-                      </>
-                    )}
-                  />
-                </div>
-                <div className="col-12 md:col-6">
-                  <label style={{ fontWeight: 600 }}>ບ້ານ *</label>
-                  <Controller
-                    name="villageId"
-                    control={control}
-                    rules={{ required: 'ກະລຸນາເລືອກບ້ານ' }}
-                    render={({ field, fieldState }) => (
-                      <>
-                        <Dropdown value={field.value} onChange={(e) => field.onChange(e.value)} options={villages} optionLabel="name" optionValue="id" placeholder="ເລືອກບ້ານ" className={`w-full ${fieldState.error ? 'p-invalid' : ''}`} disabled={!watchDistrictId} />
-                        {fieldState.error && <small className="p-error">{fieldState.error.message}</small>}
-                      </>
-                    )}
-                  />
-                </div>
-              </div>
             </div>
-          </div>
+          </>
         )}
 
-        {currentSectionIndex > 0 && (() => {
+        {currentSectionIndex > 1 && (() => {
           const items: ({ kind: 'single'; question: SurveyQuestion } | { kind: 'table'; tableId: string; questions: SurveyQuestion[] })[] = [];
           const processed = new Set<string>();
 

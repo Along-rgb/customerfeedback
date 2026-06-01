@@ -33,9 +33,20 @@ export const useReportsStore = create<ReportsState>((set) => ({
   selectedSectionId: '',
 
   setActiveTab: (activeTab) => set({ activeTab }),
-  setFilters: (filters) => set({ filters }),
+  setFilters: (filters) =>
+    set((state) => ({
+      filters,
+      selectedSectionId:
+        filters.surveyId !== state.filters.surveyId ? '' : state.selectedSectionId,
+    })),
   patchFilters: (partial) =>
-    set((state) => ({ filters: { ...state.filters, ...partial } })),
+    set((state) => ({
+      filters: { ...state.filters, ...partial },
+      selectedSectionId:
+        partial.surveyId !== undefined && partial.surveyId !== state.filters.surveyId
+          ? ''
+          : state.selectedSectionId,
+    })),
   setGeoLevel: (geoLevel) => set({ geoLevel }),
   setSelectedSectionId: (selectedSectionId) => set({ selectedSectionId }),
 

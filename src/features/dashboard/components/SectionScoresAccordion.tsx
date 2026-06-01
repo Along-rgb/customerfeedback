@@ -12,6 +12,7 @@ interface SectionScoresAccordionProps {
   compareProvinceId: string | null;
   onCompareProvinceChange: (id: string | null) => void;
   provinceOptions: FilterOptionItem[];
+  allowCompare?: boolean;
 }
 
 function StarDisplay({ rating }: { rating: number | null | undefined }) {
@@ -89,6 +90,7 @@ export const SectionScoresAccordion: React.FC<SectionScoresAccordionProps> = ({
   compareProvinceId,
   onCompareProvinceChange,
   provinceOptions,
+  allowCompare = true,
 }) => {
   const [activeIndex, setActiveIndex] = useState<number | number[]>([]);
   const [activeSectionId, setActiveSectionId] = useState<string | null>(null);
@@ -130,15 +132,17 @@ export const SectionScoresAccordion: React.FC<SectionScoresAccordionProps> = ({
     <div className="card-surface">
       <div className="card-header flex-wrap gap-2">
         <h3 className="card-title">ຄະແນນຕາມພາກ ແລະ ຄຳຖາມ</h3>
-        <div style={{ minWidth: 220 }}>
-          <Dropdown
-            value={compareProvinceId ?? ''}
-            options={provinceSelectOptions}
-            onChange={(e) => onCompareProvinceChange(String(e.value || '') || null)}
-            placeholder="ທຽບເທົ່າກັບແຂວງ..."
-            className="w-full"
-          />
-        </div>
+        {allowCompare && (
+          <div style={{ minWidth: 220 }}>
+            <Dropdown
+              value={compareProvinceId ?? ''}
+              options={provinceSelectOptions}
+              onChange={(e) => onCompareProvinceChange(String(e.value || '') || null)}
+              placeholder="ທຽບເທົ່າກັບແຂວງ..."
+              className="w-full"
+            />
+          </div>
+        )}
       </div>
 
       {useHorizontal ? (

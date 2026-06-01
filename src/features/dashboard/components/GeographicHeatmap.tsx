@@ -5,11 +5,14 @@ import { Paginator } from 'primereact/paginator';
 import type { GeographicHeatmapResponse } from '@/features/dashboard/types';
 import { ZeroState } from './ZeroState';
 
+type HeatmapLevel = 'region' | 'province' | 'district';
+
 interface GeographicHeatmapProps {
   data: GeographicHeatmapResponse | null;
   loading?: boolean;
-  level: 'region' | 'province' | 'district';
-  onLevelChange: (level: 'region' | 'province' | 'district') => void;
+  level: HeatmapLevel;
+  onLevelChange: (level: HeatmapLevel) => void;
+  availableLevels?: HeatmapLevel[];
 }
 
 function intensityToColor(normalizedIntensity: number): string {
@@ -36,6 +39,7 @@ export const GeographicHeatmap: React.FC<GeographicHeatmapProps> = ({
   loading,
   level,
   onLevelChange,
+  availableLevels = ['region', 'province', 'district'],
 }) => {
   const [hovered, setHovered] = useState<{ name: string; totalResponses: number; averageRating: number | null } | null>(null);
   const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
@@ -97,7 +101,7 @@ export const GeographicHeatmap: React.FC<GeographicHeatmapProps> = ({
       <div className="card-header">
         <h3 className="card-title">ແຜນທີ່ຄວາມພຶງພໍໃຈຕາມພື້ນທີ່</h3>
         <div className="flex gap-1">
-          {(['region', 'province', 'district'] as const).map((l) => (
+          {availableLevels.map((l) => (
             <button
               key={l}
               type="button"
